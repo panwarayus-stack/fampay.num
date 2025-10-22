@@ -10,22 +10,15 @@ app = Flask(__name__)
 
 WESTEROS_URL = "https://westeros.famapp.in/txn/create/payout/add/"
 
-# IMPORTANT: The 'authorization' token provided in the original script
-# might be time-sensitive or user-specific. If the API stops working,
-# this token is likely the first thing to check and update.
 HEADERS = {
   'User-Agent': "A015 | Android 15 | Dalvik/2.1.0 | Tetris | 318D0D6589676E17F88CCE03A86C2591C8EBAFBA |  (Build -1) | 3DB5HIEMMG",
   'Accept': "application/json",
   'Content-Type': "application/json",
-  'authorization': "Token eyJlbmMiOiJBMjU2Q0JDLUhTNTEyIiwiZXBrIjp7Imt0eSI6Ik9LUCIsImNydiI6Ilg0NDgiLCJ4IjoicGEwWmVNd255eFBKYXB5ZU9udXlkV1J1OEJWbFlMY1l2YkliUC1FOXhkdUo2dzNGbmNOTDFHMlZqVm9ZZWktOGEzRlRaX29tdGFRIn0sImFsZyI6IkVDREgtRVMifQ.._Fz2hxuGqpjf7V1pCeznsA.g4R7FbdRU3R7m1j3bkSyEljVTsqv8lLCEDy4Vsh2-06j1w1lw4f7ME6j6HB_B_8GMV6H63BR2mU-ogNBW1uKIDDiJQFKn4KkmOdbZX_Gr7y6BIty5FwqV6Tx4pk2NVMdl07eNPyLZZExpp9whLOOxrB02fSxMTptvHMYsSAkQaEt1eHaLkERPSj84loywzsFjWSmgYlr9Tt0MaFoB4Va348_ZFs1JI1sDpq9ZEicW2RBnz2vka2tz_zki-5rj7Enhi9HP5xMoo9XOwvmnvZAAQ.tWG08-yG0nr1vF7VKDUUC4zLHbkB3rYegjW47kP5Vk8"
+  'authorization': "Token eyJlbmMiOiJBMjU2Q0JDLUhTNTEyIiwiZXBrIjp7Imt0eSI6Ik9LUCIsImNydiI6Ilg0NDgiLCJ4IjoicGEwWmVNd255eFBKYXB5ZU9udXlkV1J1OEJWbFlMY1l2YkliUC1FOXhkdUo2dzNGbmNOTDFHMlZqVm9ZZWktOGEzRlRaX29tdGFRIn0sImFsZyI6IkVDREgtRVMifQ.._Fz2hxuGqpjf7V1pCeznsA.g4R7FbdRU3R7m1j3bkSyEljVTsqv8lLCEDy4Vsh2-06j1w1lw4f7ME6j6HB_B_8GMV6H63BR2mU-ogNBW1uKIDDiJQFKn4KkmOdbZX_Gr7y6BIty5FwqV6Tx4pk2NVMdl07eNPyLZZExpp9whLOOxrB02fSxMTptvHMYsSAkQaEt1eHaLkERPSj84loywzsFjWSmgYlr9Tt0MaFoB4Va348_ZFs1JI1sDpq9ZEicW2RBnz2vka2tz_zki-5rj7Enhi9HP5xMoo9XOwvmnvZAAQ.tWG08-yG0nr1vF7VKDUUC4zLHbkB3rYegjW47kP5Vk8",
+  'x-platform': 'android' # Added missing header
 }
 
 def fetch_fampay_pii(upi_id):
-    """
-    Fetches PII for a FamPay UPI ID.
-    Returns a dictionary with user info or an error message.
-    """
-    
     payload = {
         "upi_string": f"upi://pay?pa={upi_id}",
         "init_mode": "00",
@@ -34,7 +27,7 @@ def fetch_fampay_pii(upi_id):
     
     try:
         response = requests.post(WESTEROS_URL, data=json.dumps(payload), headers=HEADERS, timeout=10)
-        response.raise_for_status() # Raise HTTPError for bad responses (4xx or 5xx)
+        response.raise_for_status()
         data = response.json()
         
         user_info = data.get("user", {})
@@ -71,31 +64,22 @@ def fetch_fampay_pii(upi_id):
 
 @app.route('/fampay_pii', methods=['GET'])
 def get_fampay_pii():
-    """
-    Flask API endpoint to fetch FamPay PII using a UPI ID.
-    Usage: GET /fampay_pii?upi_id=<target_upi_id>
-    """
     upi_id = request.args.get('upi_id')
 
     if not upi_id:
         return jsonify({"error": "Missing 'upi_id' query parameter. Usage: /fampay_pii?upi_id=someuser@fam", "credits": "@never_delete | telegram cutehack"}), 400
 
     if "@fam" not in upi_id.lower():
-        # You can choose to still process or warn. Here we will warn and proceed.
         print(f"[!] Warning: This script is optimized for '@fam' UPIs. You may get limited or no data for {upi_id}.", file=sys.stderr)
 
     result = fetch_fampay_pii(upi_id)
 
     if "error" in result:
         status_code = result.get("status_code", 500)
-        result["credits"] = "@never_delete | telegram cutehack" # Add credits to error responses too
+        result["credits"] = "@never_delete | telegram cutehack"
         return jsonify(result), status_code
     else:
         return jsonify(result), 200
 
 if __name__ == '__main__':
-    # To run this Flask app:
-    # 1. Save it as a .py file (e.g., app.py)
-    # 2. Run from your terminal: python app.py
-    # 3. Access in your browser or with cURL: http://127.0.0.1:5000/fampay_pii?upi_id=targetname@fam
     app.run(debug=True, host='0.0.0.0', port=5000)
